@@ -16,5 +16,9 @@ export interface Workout {
   isPreset: boolean;
   totalDistance: number;
   estimatedElevationGain: number;
+  /** @nullable */
+  programId?: number | null;
+  /** @nullable */
+  programOrder?: number | null;
   createdAt: string;
 }

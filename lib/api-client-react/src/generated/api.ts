@@ -22,6 +22,9 @@ import type {
 import type {
   ErrorResponse,
   HealthStatus,
+  Program,
+  ProgramDetail,
+  ProgramProgress,
   SessionInput,
   SessionStats,
   Workout,
@@ -933,4 +936,235 @@ export const useDeleteSession = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getDeleteSessionMutationOptions(options));
     }
+
+export const getListProgramsUrl = () => {
+
+
+
+
+  return `/api/programs`
+}
+
+/**
+ * @summary List all training programs
+ */
+export const listPrograms = async ( options?: RequestInit): Promise<Program[]> => {
+
+  return customFetch<Program[]>(getListProgramsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProgramsQueryKey = () => {
+    return [
+    `/api/programs`
+    ] as const;
+    }
+
+
+export const getListProgramsQueryOptions = <TData = Awaited<ReturnType<typeof listPrograms>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPrograms>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProgramsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPrograms>>> = ({ signal }) => listPrograms({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPrograms>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListProgramsQueryResult = NonNullable<Awaited<ReturnType<typeof listPrograms>>>
+export type ListProgramsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all training programs
+ */
+
+export function useListPrograms<TData = Awaited<ReturnType<typeof listPrograms>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPrograms>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListProgramsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetProgramUrl = (id: number,) => {
+
+
+
+
+  return `/api/programs/${id}`
+}
+
+/**
+ * @summary Get a program with its workouts
+ */
+export const getProgram = async (id: number, options?: RequestInit): Promise<ProgramDetail> => {
+
+  return customFetch<ProgramDetail>(getGetProgramUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProgramQueryKey = (id: number,) => {
+    return [
+    `/api/programs/${id}`
+    ] as const;
+    }
+
+
+export const getGetProgramQueryOptions = <TData = Awaited<ReturnType<typeof getProgram>>, TError = ErrorType<ErrorResponse>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProgram>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProgramQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProgram>>> = ({ signal }) => getProgram(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProgram>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetProgramQueryResult = NonNullable<Awaited<ReturnType<typeof getProgram>>>
+export type GetProgramQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get a program with its workouts
+ */
+
+export function useGetProgram<TData = Awaited<ReturnType<typeof getProgram>>, TError = ErrorType<ErrorResponse>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProgram>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetProgramQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetNextProgramWorkoutUrl = (id: number,) => {
+
+
+
+
+  return `/api/programs/${id}/next`
+}
+
+/**
+ * @summary Get the next incomplete workout in a program
+ */
+export const getNextProgramWorkout = async (id: number, options?: RequestInit): Promise<ProgramProgress> => {
+
+  return customFetch<ProgramProgress>(getGetNextProgramWorkoutUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNextProgramWorkoutQueryKey = (id: number,) => {
+    return [
+    `/api/programs/${id}/next`
+    ] as const;
+    }
+
+
+export const getGetNextProgramWorkoutQueryOptions = <TData = Awaited<ReturnType<typeof getNextProgramWorkout>>, TError = ErrorType<ErrorResponse>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getNextProgramWorkout>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetNextProgramWorkoutQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNextProgramWorkout>>> = ({ signal }) => getNextProgramWorkout(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNextProgramWorkout>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetNextProgramWorkoutQueryResult = NonNullable<Awaited<ReturnType<typeof getNextProgramWorkout>>>
+export type GetNextProgramWorkoutQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get the next incomplete workout in a program
+ */
+
+export function useGetNextProgramWorkout<TData = Awaited<ReturnType<typeof getNextProgramWorkout>>, TError = ErrorType<ErrorResponse>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getNextProgramWorkout>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetNextProgramWorkoutQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 

@@ -13,6 +13,8 @@ tags:
     description: Workout routes and programs
   - name: sessions
     description: Completed workout sessions
+  - name: programs
+    description: Training programs
 paths:
   /healthz:
     get:
@@ -224,6 +226,71 @@ paths:
         "204":
           description: Deleted
 
+  /programs:
+    get:
+      operationId: listPrograms
+      tags: [programs]
+      summary: List all training programs
+      responses:
+        "200":
+          description: List of programs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Program"
+
+  /programs/{id}:
+    get:
+      operationId: getProgram
+      tags: [programs]
+      summary: Get a program with its workouts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Program
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgramDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /programs/{id}/next:
+    get:
+      operationId: getNextProgramWorkout
+      tags: [programs]
+      summary: Get the next incomplete workout in a program
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Next workout with progress info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgramProgress"
+        "404":
+          description: Program not found or all workouts complete
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -253,7 +320,7 @@ components:
           description: End of this segment in miles
         incline:
           type: number
-          description: Treadmill incline percentage (0-15)
+          description: Treadmill incline percentage (0-10)
         speed:
           type: number
           description: Treadmill speed in mph
@@ -285,6 +352,10 @@ components:
           type: number
         estimatedElevationGain:
           type: number
+        programId:
+          type: ["integer", "null"]
+        programOrder:
+          type: ["integer", "null"]
         createdAt:
           type: string
       required:
@@ -406,3 +477,68 @@ components:
         - totalCalories
         - totalTimeSeconds
         - avgPace
+
+    Program:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        workoutCount:
+          type: integer
+        completedCount:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - workoutCount
+        - completedCount
+        - createdAt
+
+    ProgramDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        workouts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Workout"
+        completedCount:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - workouts
+        - completedCount
+        - createdAt
+
+    ProgramProgress:
+      type: object
+      properties:
+        workout:
+          $ref: "#/components/schemas/Workout"
+        programName:
+          type: string
+        completedCount:
+          type: integer
+        totalCount:
+          type: integer
+        lastCompletedAt:
+          type: ["string", "null"]
+      required:
+        - workout
+        - programName
+        - completedCount
+        - totalCount

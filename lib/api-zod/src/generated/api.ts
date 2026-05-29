@@ -26,13 +26,15 @@ export const ListWorkoutsResponseItem = zod.object({
   "segments": zod.array(zod.object({
   "startMile": zod.number().describe('Start of this segment in miles'),
   "endMile": zod.number().describe('End of this segment in miles'),
-  "incline": zod.number().describe('Treadmill incline percentage (0-15)'),
+  "incline": zod.number().describe('Treadmill incline percentage (0-10)'),
   "speed": zod.number().describe('Treadmill speed in mph'),
   "label": zod.string().nullish().describe('Optional label for this segment')
 })),
   "isPreset": zod.boolean(),
   "totalDistance": zod.number(),
   "estimatedElevationGain": zod.number(),
+  "programId": zod.number().nullish(),
+  "programOrder": zod.number().nullish(),
   "createdAt": zod.string()
 })
 export const ListWorkoutsResponse = zod.array(ListWorkoutsResponseItem)
@@ -50,7 +52,7 @@ export const CreateWorkoutBody = zod.object({
   "segments": zod.array(zod.object({
   "startMile": zod.number().describe('Start of this segment in miles'),
   "endMile": zod.number().describe('End of this segment in miles'),
-  "incline": zod.number().describe('Treadmill incline percentage (0-15)'),
+  "incline": zod.number().describe('Treadmill incline percentage (0-10)'),
   "speed": zod.number().describe('Treadmill speed in mph'),
   "label": zod.string().nullish().describe('Optional label for this segment')
 }))
@@ -67,13 +69,15 @@ export const ListPresetWorkoutsResponseItem = zod.object({
   "segments": zod.array(zod.object({
   "startMile": zod.number().describe('Start of this segment in miles'),
   "endMile": zod.number().describe('End of this segment in miles'),
-  "incline": zod.number().describe('Treadmill incline percentage (0-15)'),
+  "incline": zod.number().describe('Treadmill incline percentage (0-10)'),
   "speed": zod.number().describe('Treadmill speed in mph'),
   "label": zod.string().nullish().describe('Optional label for this segment')
 })),
   "isPreset": zod.boolean(),
   "totalDistance": zod.number(),
   "estimatedElevationGain": zod.number(),
+  "programId": zod.number().nullish(),
+  "programOrder": zod.number().nullish(),
   "createdAt": zod.string()
 })
 export const ListPresetWorkoutsResponse = zod.array(ListPresetWorkoutsResponseItem)
@@ -93,13 +97,15 @@ export const GetWorkoutResponse = zod.object({
   "segments": zod.array(zod.object({
   "startMile": zod.number().describe('Start of this segment in miles'),
   "endMile": zod.number().describe('End of this segment in miles'),
-  "incline": zod.number().describe('Treadmill incline percentage (0-15)'),
+  "incline": zod.number().describe('Treadmill incline percentage (0-10)'),
   "speed": zod.number().describe('Treadmill speed in mph'),
   "label": zod.string().nullish().describe('Optional label for this segment')
 })),
   "isPreset": zod.boolean(),
   "totalDistance": zod.number(),
   "estimatedElevationGain": zod.number(),
+  "programId": zod.number().nullish(),
+  "programOrder": zod.number().nullish(),
   "createdAt": zod.string()
 })
 
@@ -120,7 +126,7 @@ export const UpdateWorkoutBody = zod.object({
   "segments": zod.array(zod.object({
   "startMile": zod.number().describe('Start of this segment in miles'),
   "endMile": zod.number().describe('End of this segment in miles'),
-  "incline": zod.number().describe('Treadmill incline percentage (0-15)'),
+  "incline": zod.number().describe('Treadmill incline percentage (0-10)'),
   "speed": zod.number().describe('Treadmill speed in mph'),
   "label": zod.string().nullish().describe('Optional label for this segment')
 }))
@@ -133,13 +139,15 @@ export const UpdateWorkoutResponse = zod.object({
   "segments": zod.array(zod.object({
   "startMile": zod.number().describe('Start of this segment in miles'),
   "endMile": zod.number().describe('End of this segment in miles'),
-  "incline": zod.number().describe('Treadmill incline percentage (0-15)'),
+  "incline": zod.number().describe('Treadmill incline percentage (0-10)'),
   "speed": zod.number().describe('Treadmill speed in mph'),
   "label": zod.string().nullish().describe('Optional label for this segment')
 })),
   "isPreset": zod.boolean(),
   "totalDistance": zod.number(),
   "estimatedElevationGain": zod.number(),
+  "programId": zod.number().nullish(),
+  "programOrder": zod.number().nullish(),
   "createdAt": zod.string()
 })
 
@@ -230,6 +238,87 @@ export const GetSessionResponse = zod.object({
  */
 export const DeleteSessionParams = zod.object({
   "id": zod.coerce.number()
+})
+
+
+/**
+ * @summary List all training programs
+ */
+export const ListProgramsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "workoutCount": zod.number(),
+  "completedCount": zod.number(),
+  "createdAt": zod.string()
+})
+export const ListProgramsResponse = zod.array(ListProgramsResponseItem)
+
+
+/**
+ * @summary Get a program with its workouts
+ */
+export const GetProgramParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetProgramResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "workouts": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "segments": zod.array(zod.object({
+  "startMile": zod.number().describe('Start of this segment in miles'),
+  "endMile": zod.number().describe('End of this segment in miles'),
+  "incline": zod.number().describe('Treadmill incline percentage (0-10)'),
+  "speed": zod.number().describe('Treadmill speed in mph'),
+  "label": zod.string().nullish().describe('Optional label for this segment')
+})),
+  "isPreset": zod.boolean(),
+  "totalDistance": zod.number(),
+  "estimatedElevationGain": zod.number(),
+  "programId": zod.number().nullish(),
+  "programOrder": zod.number().nullish(),
+  "createdAt": zod.string()
+})),
+  "completedCount": zod.number(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Get the next incomplete workout in a program
+ */
+export const GetNextProgramWorkoutParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetNextProgramWorkoutResponse = zod.object({
+  "workout": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "segments": zod.array(zod.object({
+  "startMile": zod.number().describe('Start of this segment in miles'),
+  "endMile": zod.number().describe('End of this segment in miles'),
+  "incline": zod.number().describe('Treadmill incline percentage (0-10)'),
+  "speed": zod.number().describe('Treadmill speed in mph'),
+  "label": zod.string().nullish().describe('Optional label for this segment')
+})),
+  "isPreset": zod.boolean(),
+  "totalDistance": zod.number(),
+  "estimatedElevationGain": zod.number(),
+  "programId": zod.number().nullish(),
+  "programOrder": zod.number().nullish(),
+  "createdAt": zod.string()
+}),
+  "programName": zod.string(),
+  "completedCount": zod.number(),
+  "totalCount": zod.number(),
+  "lastCompletedAt": zod.string().nullish()
 })
 
 

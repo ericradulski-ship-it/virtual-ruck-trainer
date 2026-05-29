@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, real, boolean, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, real, boolean, jsonb, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -20,6 +20,8 @@ export const workoutsTable = pgTable("workouts", {
   isPreset: boolean("is_preset").notNull().default(false),
   totalDistance: real("total_distance").notNull().default(0),
   estimatedElevationGain: real("estimated_elevation_gain").notNull().default(0),
+  programId: integer("program_id"),
+  programOrder: integer("program_order"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

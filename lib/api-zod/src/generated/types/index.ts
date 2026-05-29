@@ -8,6 +8,9 @@
 
 export * from './errorResponse';
 export * from './healthStatus';
+export * from './program';
+export * from './programDetail';
+export * from './programProgress';
 export * from './sessionInput';
 export * from './sessionStats';
 export * from './workout';

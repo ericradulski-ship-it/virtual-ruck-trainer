@@ -11,7 +11,7 @@ export interface WorkoutSegment {
   startMile: number;
   /** End of this segment in miles */
   endMile: number;
-  /** Treadmill incline percentage (0-15) */
+  /** Treadmill incline percentage (0-10) */
   incline: number;
   /** Treadmill speed in mph */
   speed: number;

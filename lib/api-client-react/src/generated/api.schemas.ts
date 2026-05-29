@@ -18,7 +18,7 @@ export interface WorkoutSegment {
   startMile: number;
   /** End of this segment in miles */
   endMile: number;
-  /** Treadmill incline percentage (0-15) */
+  /** Treadmill incline percentage (0-10) */
   incline: number;
   /** Treadmill speed in mph */
   speed: number;
@@ -38,6 +38,10 @@ export interface Workout {
   isPreset: boolean;
   totalDistance: number;
   estimatedElevationGain: number;
+  /** @nullable */
+  programId?: number | null;
+  /** @nullable */
+  programOrder?: number | null;
   createdAt: string;
 }
 
@@ -86,5 +90,34 @@ export interface SessionStats {
   totalCalories: number;
   totalTimeSeconds: number;
   avgPace: number;
+}
+
+export interface Program {
+  id: number;
+  name: string;
+  /** @nullable */
+  description?: string | null;
+  workoutCount: number;
+  completedCount: number;
+  createdAt: string;
+}
+
+export interface ProgramDetail {
+  id: number;
+  name: string;
+  /** @nullable */
+  description?: string | null;
+  workouts: Workout[];
+  completedCount: number;
+  createdAt: string;
+}
+
+export interface ProgramProgress {
+  workout: Workout;
+  programName: string;
+  completedCount: number;
+  totalCount: number;
+  /** @nullable */
+  lastCompletedAt?: string | null;
 }
 
