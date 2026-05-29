@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Virtual Ruck Trainer"
+version = "1.0.0"
+id = "artifacts/ruck-app"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19114
+
+[services.development]
+run = "pnpm --filter @workspace/ruck-app run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/ruck-app", "run", "build" ]
+publicDir = "artifacts/ruck-app/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19114"
+BASE_PATH = "/"
