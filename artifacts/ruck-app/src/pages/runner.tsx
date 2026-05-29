@@ -33,6 +33,8 @@ export default function Runner() {
   const [currentSpeed, setCurrentSpeed] = useState(3.0);
   const [currentIncline, setCurrentIncline] = useState(5.0);
 
+  const clampIncline = (v: number) => Math.min(10, Math.max(0, Math.round(v * 2) / 2));
+
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {

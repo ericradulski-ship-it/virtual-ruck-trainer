@@ -37,6 +37,7 @@ export default function WorkoutBuilder() {
 
   const updateSegment = (index: number, field: string, value: number) => {
     const newSegments = [...segments];
+    if (field === "incline") value = Math.min(10, Math.max(0, value));
     (newSegments[index] as any)[field] = value;
     setSegments(newSegments);
   };
@@ -102,7 +103,7 @@ export default function WorkoutBuilder() {
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground uppercase">Incline %</Label>
-                <Input type="number" step="1" value={seg.incline} onChange={e => updateSegment(i, 'incline', Number(e.target.value))} />
+                <Input type="number" step="0.5" min="0" max="10" value={seg.incline} onChange={e => updateSegment(i, 'incline', Number(e.target.value))} />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground uppercase">Speed (mph)</Label>
