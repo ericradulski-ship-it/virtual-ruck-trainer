@@ -9,6 +9,16 @@ import { formatTime, formatDistance } from "@/lib/format";
 import { useQueryClient } from "@tanstack/react-query";
 import { Pause, Play, Square, AlertTriangle } from "lucide-react";
 
+// ── Web Speech API helper ──────────────────────────────────────────────────
+function speak(text: string) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.95;
+  u.pitch = 1.0;
+  window.speechSynthesis.speak(u);
+}
+
 export default function Runner() {
   const [, setLocation] = useLocation();
   const search = useSearch();
@@ -16,7 +26,9 @@ export default function Runner() {
   const workoutId = queryParams.get("workoutId");
   const queryClient = useQueryClient();
 
-  const { data: workout } = useGetWorkout(Number(workoutId), { query: { enabled: !!workoutId } });
+  const { data: workout } = useGetWorkout(Number(workoutId), {
+    query: { enabled: !!workoutId },
+  });
   const createSession = useCreateSession();
 
   const [setupMode, setSetupMode] = useState(true);
@@ -28,7 +40,6 @@ export default function Runner() {
   const [distance, setDistance] = useState(0);
   const [calories, setCalories] = useState(0);
   const [elevationGain, setElevationGain] = useState(0);
-
   const [currentSpeed, setCurrentSpeed] = useState(3.0);
   const [currentIncline, setCurrentIncline] = useState(5.0);
 
@@ -41,14 +52,23 @@ export default function Runner() {
   } | null>(null);
   const [alertFlash, setAlertFlash] = useState(false);
 
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-  const flashRef = useRef<NodeJS.Timeout | null>(null);
+  // Interval / animation refs
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const flashRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Live-value refs (avoids stale closure in setInterval)
   const distanceRef = useRef(0);
   const caloriesRef = useRef(0);
   const elevationRef = useRef(0);
   const elapsedRef = useRef(0);
   const speedRef = useRef(3.0);
   const inclineRef = useRef(5.0);
+
+  // Audio spoken-once guards
+  const spokenStartRef = useRef(false);
+  const spokenHalfwayRef = useRef(false);
+  const spokenOneMinRef = useRef(false);
+  const lastAlertBoundaryRef = useRef<number | null>(null);
 
   const clampIncline = (v: number) => Math.min(10, Math.max(0, Math.round(v * 2) / 2));
 
@@ -70,11 +90,15 @@ export default function Runner() {
         (s) => dist >= s.startMile && dist < s.endMile
       );
       if (idx === -1 || idx >= workout.segments.length - 1) return null;
-      return { segment: workout.segments[idx + 1], boundary: workout.segments[idx].endMile };
+      return {
+        segment: workout.segments[idx + 1],
+        boundary: workout.segments[idx].endMile,
+      };
     },
     [workout]
   );
 
+  // ── Main interval tick ──────────────────────────────────────────────────
   useEffect(() => {
     if (running) {
       timerRef.current = setInterval(() => {
@@ -82,14 +106,15 @@ export default function Runner() {
         setElapsedSeconds(elapsedRef.current);
 
         const activeSeg = getActiveSegment(distanceRef.current);
-        let activeSpeed = activeSeg ? activeSeg.speed : speedRef.current;
-        let activeIncline = activeSeg ? activeSeg.incline : inclineRef.current;
+        const activeSpeed = activeSeg ? activeSeg.speed : speedRef.current;
+        const activeIncline = activeSeg ? activeSeg.incline : inclineRef.current;
 
         speedRef.current = activeSpeed;
         inclineRef.current = activeIncline;
         setCurrentSpeed(activeSpeed);
         setCurrentIncline(activeIncline);
 
+        // Distance + elevation
         const addedDistance = activeSpeed / 3600;
         distanceRef.current += addedDistance;
         setDistance(distanceRef.current);
@@ -98,12 +123,35 @@ export default function Runner() {
         elevationRef.current += addedDistance * Math.sin(rad) * 5280;
         setElevationGain(elevationRef.current);
 
+        // Calories (MET-based)
         const met = 6 + activeIncline * 0.5 + (ruckWeight / bodyWeight) * 10;
         const bwKg = bodyWeight * 0.453592;
         caloriesRef.current += (met * bwKg) / 3600;
         setCalories(caloriesRef.current);
 
-        // Countdown cue: compute seconds until next segment
+        const totalDist = workout?.totalDistance ?? 0;
+
+        // ── Audio: Halfway point ───────────────────────────────────────────
+        if (
+          totalDist > 0 &&
+          !spokenHalfwayRef.current &&
+          distanceRef.current >= totalDist / 2
+        ) {
+          spokenHalfwayRef.current = true;
+          speak("Halfway point!");
+        }
+
+        // ── Audio: One minute remaining ────────────────────────────────────
+        if (totalDist > 0 && !spokenOneMinRef.current) {
+          const remainingMiles = totalDist - distanceRef.current;
+          const secondsLeft = (remainingMiles / activeSpeed) * 3600;
+          if (secondsLeft <= 60 && secondsLeft > 0) {
+            spokenOneMinRef.current = true;
+            speak("One minute remaining!");
+          }
+        }
+
+        // ── 30-second countdown cue ────────────────────────────────────────
         const next = getNextSegment(distanceRef.current);
         if (next) {
           const distToNext = next.boundary - distanceRef.current;
@@ -115,6 +163,11 @@ export default function Runner() {
               nextSpeed: next.segment.speed,
               label: next.segment.label ?? "",
             });
+            // ── Audio: Terrain change ahead (once per boundary) ────────────
+            if (lastAlertBoundaryRef.current !== next.boundary) {
+              lastAlertBoundaryRef.current = next.boundary;
+              speak("Terrain change ahead!");
+            }
           } else {
             setNextChangeAlert(null);
           }
@@ -130,7 +183,7 @@ export default function Runner() {
     };
   }, [running, workout, bodyWeight, ruckWeight, getActiveSegment, getNextSegment]);
 
-  // Flash animation for the alert
+  // Flash animation for the 30s alert banner
   useEffect(() => {
     if (nextChangeAlert) {
       flashRef.current = setInterval(() => setAlertFlash((f) => !f), 600);
@@ -144,12 +197,25 @@ export default function Runner() {
   }, [!!nextChangeAlert]);
 
   const startRun = () => {
+    // Reset audio guards for a fresh run
+    spokenStartRef.current = false;
+    spokenHalfwayRef.current = false;
+    spokenOneMinRef.current = false;
+    lastAlertBoundaryRef.current = null;
+
     setSetupMode(false);
     setRunning(true);
+
+    // ── Audio: Starting workout ─────────────────────────────────────────
+    speak("Starting workout!");
   };
 
   const endWorkout = () => {
     setRunning(false);
+
+    // ── Audio: Workout complete ─────────────────────────────────────────
+    speak("You've completed your workout!");
+
     createSession.mutate(
       {
         data: {
@@ -174,7 +240,7 @@ export default function Runner() {
     );
   };
 
-  // --- Setup Screen ---
+  // ── Setup Screen ────────────────────────────────────────────────────────
   if (setupMode) {
     return (
       <div className="max-w-md mx-auto space-y-6 mt-12">
@@ -231,8 +297,7 @@ export default function Runner() {
     );
   }
 
-  // --- Runner Screen ---
-  const nextSeg = getNextSegment(distance);
+  // ── Runner Screen ───────────────────────────────────────────────────────
   const totalDist = workout?.totalDistance ?? 0;
   const progress = totalDist > 0 ? Math.min(100, (distance / totalDist) * 100) : 0;
 
@@ -272,17 +337,22 @@ export default function Runner() {
           data-testid="alert-next-change"
         >
           <AlertTriangle
-            className={`w-7 h-7 flex-shrink-0 transition-colors ${alertFlash ? "text-amber-500" : "text-amber-500/50"}`}
+            className={`w-7 h-7 flex-shrink-0 transition-colors ${
+              alertFlash ? "text-amber-500" : "text-amber-500/50"
+            }`}
           />
           <div>
             <div className="text-xs font-black uppercase tracking-widest text-amber-600 mb-0.5">
               Next Change in {nextChangeAlert.secondsAway}s
             </div>
             <div className="text-xl font-black font-mono">
-              {nextChangeAlert.nextIncline}% grade &nbsp;·&nbsp; {nextChangeAlert.nextSpeed.toFixed(1)} mph
+              {nextChangeAlert.nextIncline}% grade &nbsp;·&nbsp;{" "}
+              {nextChangeAlert.nextSpeed.toFixed(1)} mph
             </div>
             {nextChangeAlert.label ? (
-              <div className="text-xs text-muted-foreground mt-0.5">{nextChangeAlert.label}</div>
+              <div className="text-xs text-muted-foreground mt-0.5">
+                {nextChangeAlert.label}
+              </div>
             ) : null}
           </div>
         </div>
@@ -302,27 +372,19 @@ export default function Runner() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-center">
         <CockpitStat label="Distance" value={formatDistance(distance)} unit="MILES" testId="display-distance" />
         <CockpitStat label="Speed" value={currentSpeed.toFixed(1)} unit="MPH" testId="display-speed" />
-        <CockpitStat
-          label="Incline"
-          value={currentIncline.toFixed(1)}
-          unit="% GRADE"
-          highlight
-          testId="display-incline"
-        />
-        <CockpitStat
-          label="Calories"
-          value={String(Math.round(calories))}
-          unit="KCAL"
-          testId="display-calories"
-        />
+        <CockpitStat label="Incline" value={currentIncline.toFixed(1)} unit="% GRADE" highlight testId="display-incline" />
+        <CockpitStat label="Calories" value={String(Math.round(calories))} unit="KCAL" testId="display-calories" />
       </div>
 
       {/* Elevation gain */}
       <div className="text-center text-muted-foreground text-sm font-mono">
-        <span className="font-bold text-foreground text-lg">{Math.round(elevationGain).toLocaleString()} ft</span> elevation gain
+        <span className="font-bold text-foreground text-lg">
+          {Math.round(elevationGain).toLocaleString()} ft
+        </span>{" "}
+        elevation gain
       </div>
 
-      {/* Free-run controls (only shown when no workout) */}
+      {/* Free-run controls (only when no workout loaded) */}
       {!workout && (
         <div className="grid grid-cols-2 gap-4 max-w-sm mx-auto w-full">
           <div>
@@ -407,9 +469,13 @@ function CockpitStat({
 }) {
   return (
     <div className="bg-card p-5 rounded-xl border" data-testid={testId}>
-      <div className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-2">{label}</div>
+      <div className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-2">
+        {label}
+      </div>
       <div
-        className={`text-5xl font-mono font-black tabular-nums ${highlight ? "text-accent" : "text-foreground"}`}
+        className={`text-5xl font-mono font-black tabular-nums ${
+          highlight ? "text-accent" : "text-foreground"
+        }`}
       >
         {value}
       </div>

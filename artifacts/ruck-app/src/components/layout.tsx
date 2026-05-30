@@ -1,12 +1,13 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { Mountain, Activity, History, List, Play } from "lucide-react";
+import { Mountain, Activity, History, List, Play, Award } from "lucide-react";
 
 export default function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
 
   const links = [
     { href: "/", label: "Dashboard", icon: Mountain },
+    { href: "/program", label: "Program", icon: Award },
     { href: "/workouts", label: "Workouts", icon: List },
     { href: "/run", label: "Run", icon: Play },
     { href: "/history", label: "History", icon: History },
@@ -25,7 +26,9 @@ export default function Layout({ children }: { children: ReactNode }) {
         <nav className="flex-1 px-4 space-y-2">
           {links.map((link) => {
             const Icon = link.icon;
-            const active = location === link.href || (link.href !== "/" && location.startsWith(link.href));
+            const active =
+              location === link.href ||
+              (link.href !== "/" && location.startsWith(link.href));
             return (
               <Link
                 key={link.href}
@@ -53,20 +56,24 @@ export default function Layout({ children }: { children: ReactNode }) {
             <span>VRT</span>
           </Link>
           <div className="flex gap-4">
-            {links.map(l => {
+            {links.map((l) => {
               const Icon = l.icon;
               return (
-                <Link key={l.href} href={l.href} className={location === l.href ? "text-primary" : "text-muted-foreground"}>
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className={
+                    location === l.href ? "text-primary" : "text-muted-foreground"
+                  }
+                >
                   <Icon className="w-5 h-5" />
                 </Link>
-              )
+              );
             })}
           </div>
         </div>
-        
-        <div className="p-4 md:p-8 max-w-5xl mx-auto">
-          {children}
-        </div>
+
+        <div className="p-4 md:p-8 max-w-5xl mx-auto">{children}</div>
       </main>
     </div>
   );

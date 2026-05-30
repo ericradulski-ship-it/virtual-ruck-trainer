@@ -11,6 +11,7 @@ import WorkoutBuilder from "@/pages/workout-builder";
 import Runner from "@/pages/runner";
 import Summary from "@/pages/summary";
 import History from "@/pages/history";
+import ProgramPage from "@/pages/program";
 
 const queryClient = new QueryClient();
 
@@ -25,6 +26,7 @@ function Router() {
         <Route path="/run" component={Runner} />
         <Route path="/summary/:id" component={Summary} />
         <Route path="/history" component={History} />
+        <Route path="/program" component={ProgramPage} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
