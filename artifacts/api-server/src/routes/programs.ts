@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, isNull, inArray } from "drizzle-orm";
+import { eq, isNotNull, inArray } from "drizzle-orm";
 import { db, workoutsTable, sessionsTable, programsTable } from "@workspace/db";
 import { GetProgramParams } from "@workspace/api-zod";
 
@@ -20,7 +20,7 @@ router.get("/programs", async (req, res): Promise<void> => {
   const allProgramWorkouts = await db
     .select({ id: workoutsTable.id, programId: workoutsTable.programId })
     .from(workoutsTable)
-    .where(isNull(workoutsTable.programId).not ? undefined : undefined);
+    .where(isNotNull(workoutsTable.programId));
 
   const workoutsByProgram = new Map<number, number[]>();
   for (const w of allProgramWorkouts) {
